@@ -13,7 +13,9 @@
 .
 ├── public/
 │   └── index.html         # 前端页面（输入城市、查询展示）
-├── server.js              # Express 服务与 /api/weather 代理
+├── api/
+│   └── weather.js         # Vercel Serverless API（线上）
+├── server.js              # Express 服务与 /api/weather 代理（本地）
 ├── package.json           # 脚本与依赖
 ├── .env.example           # 环境变量示例
 ├── .env                   # 本地环境变量（不提交）
@@ -72,6 +74,44 @@ npm start
   - `PORT`：平台未注入时请手动设置（如 3000）
 - 健康检查：GET `/`（静态页）或 GET `/api/weather?city=青岛`（需要外网）
 - 日志：标准输出即可（平台会采集）
+
+## 在 Vercel 上部署
+
+Vercel 不运行常驻端口的 Node 进程，推荐将 API 改造成 Serverless Functions，并将 `public/` 作为静态资源根目录。本项目已内置 `api/weather.js`，可零配置部署到 Vercel。
+
+### 一、准备
+- 在 Vercel Dashboard → Project → Settings → Environment Variables 中新增：
+  - `AMAP_MAPS_API_KEY`：你的高德 Web 服务 Key（必填）
+
+### 二、导入与部署
+- GitHub 仓库导入：Vercel → Import Project → 选择该仓库 → Framework 选 “Other” → 直接部署
+- 或使用 CLI：
+  ```bash
+  npm i -g vercel
+  vercel          # 首次部署（选择团队/项目）
+  vercel --prod   # 发布到生产
+  ```
+
+### 三、访问
+- 主页：Vercel 分配的域名根路径（静态托管 `public/index.html`）
+- 接口：`/api/weather?city=青岛`
+
+### 四、本地与线上对比
+- 本地开发：`npm start` 使用 `server.js`（Express 静态 + 代理）
+- 线上 Vercel：`public/` 由静态托管，API 由 `api/weather.js` 提供（Serverless）
+
+> 如需自定义函数内存/超时，可在根目录添加可选的 `vercel.json`：
+```json
+{
+  "functions": {
+    "api/*.js": {
+      "runtime": "nodejs18.x",
+      "memory": 256,
+      "maxDuration": 10
+    }
+  }
+}
+```
 
 ### 示例：Docker 部署（可选）
 如果你希望用 Docker 运行，可使用以下文件：
